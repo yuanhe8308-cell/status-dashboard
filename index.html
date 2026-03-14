@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenClaw Status Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-card-hover: #1a1a25;
+            --accent-primary: #00ff88;
+            --accent-secondary: #00d4ff;
+            --accent-warning: #ffaa00;
+            --accent-error: #ff4466;
+            --text-primary: #ffffff;
+            --text-secondary: #8888aa;
+            --border-color: #2a2a3a;
+            --glow-primary: 0 0 30px rgba(0, 255, 136, 0.3);
+            --glow-secondary: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(0, 255, 136, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(100, 100, 150, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: fadeInUp 0.6s ease backwards;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+        .stat-card:nth-child(5) { animation-delay: 0.5s; }
+        .stat-card:nth-child(6) { animation-delay: 0.6s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--accent-primary);
+            box-shadow: var(--glow-primary);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-value.warning {
+            color: var(--accent-warning);
+        }
+
+        .stat-value.error {
+            color: var(--accent-error);
+        }
+
+        .stat-detail {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        /* Token Bar */
+        .token-bar-container {
+            margin-top: 15px;
+        }
+
+        .token-bar {
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .token-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        /* Skills Section */
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 28px;
+            background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 2px;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .skill-tag {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+            cursor: default;
+        }
+
+        .skill-tag:hover {
+            border-color: var(--accent-secondary);
+            color: var(--accent-secondary);
+            transform: scale(1.05);
+        }
+
+        /* Running Time */
+        .runtime-info {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 40px;
+        }
+
+        .runtime-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .runtime-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .runtime-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .runtime-value {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            padding-top: 40px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        footer a {
+            color: var(--accent-secondary);
+            text-decoration: none;
+        }
+
+        /* Pulse Animation */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-primary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            margin-right: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 20px 15px; }
+            .logo { font-size: 2rem; }
+            .stat-value { font-size: 2rem; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">🦞 OpenClaw Status</div>
+            <p class="subtitle">实时监控面板 · Real-time Dashboard</p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🧠</div>
+                <div class="stat-label">当前模型</div>
+                <div class="stat-value">MiniMax-M2.1</div>
+                <div class="stat-detail">API: api-key</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-label">Token 使用</div>
+                <div class="stat-value">64K <span style="font-size: 1rem; color: var(--text-secondary)">/ 256K</span></div>
+                <div class="token-bar-container">
+                    <div class="token-bar">
+                        <div class="token-bar-fill" style="width: 25%"></div>
+                    </div>
+                </div>
+                <div class="stat-detail">输入 64K · 输出 256</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">💵</div>
+                <div class="stat-label">API 消耗</div>
+                <div class="stat-value">$0.00</div>
+                <div class="stat-detail">当前会话免费</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">🗄️</div>
+                <div class="stat-label">缓存命中率</div>
+                <div class="stat-value">26%</div>
+                <div class="stat-detail">23K 缓存 · 0 新建</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-label">上下文</div>
+                <div class="stat-value">87K <span style="font-size: 1rem; color: var(--text-secondary)">/ 200K</span></div>
+                <div class="token-bar-container">
+                    <div class="token-bar">
+                        <div class="token-bar-fill" style="width: 44%"></div>
+                    </div>
+                </div>
+                <div class="stat-detail">占用 44%</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-label">定时任务</div>
+                <div class="stat-value">11</div>
+                <div class="stat-detail">活跃Cron任务</div>
+            </div>
+        </div>
+
+        <h2 class="section-title">🛠️ 已安装技能</h2>
+        <div class="skills-list">
+            <span class="skill-tag">proactive-agent</span>
+            <span class="skill-tag">api-gateway</span>
+            <span class="skill-tag">humanizer-zh</span>
+            <span class="skill-tag">stock-analysis</span>
+            <span class="skill-tag">stock-market-pro</span>
+            <span class="skill-tag">frontend-design</span>
+            <span class="skill-tag">openclaw-auto-updater</span>
+            <span class="skill-tag">clawddocs</span>
+            <span class="skill-tag">skill-vetter</span>
+            <span class="skill-tag">fundamental-stock-analysis</span>
+            <span class="skill-tag">+ 61 更多</span>
+        </div>
+
+        <h2 class="section-title">🖥️ 运行时信息</h2>
+        <div class="runtime-info">
+            <div class="runtime-grid">
+                <div class="runtime-item">
+                    <span class="runtime-label">状态</span>
+                    <span class="runtime-value"><span class="status-dot"></span>在线运行中</span>
+                </div>
+                <div class="runtime-item">
+                    <span class="runtime-label">会话类型</span>
+                    <span class="runtime-value">Direct Message</span>
+                </div>
+                <div class="runtime-item">
+                    <span class="runtime-label">渠道</span>
+                    <span class="runtime-value">飞书 / Feishu</span>
+                </div>
+                <div class="runtime-item">
+                    <span class="runtime-label">用户</span>
+                    <span class="runtime-value">何源</span>
+                </div>
+                <div class="runtime-item">
+                    <span class="runtime-label">运行时长</span>
+                    <span class="runtime-value">5h 6% left (1h 54m)</span>
+                </div>
+                <div class="runtime-item">
+                    <span class="runtime-label">思考模式</span>
+                    <span class="runtime-value">关闭</span>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>OpenClaw 2026.3.8 · <a href="https://openclaw.ai">openclaw.ai</a></p>
+            <p>最后更新: 2026-03-14 22:05 UTC</p>
+        </footer>
+    </div>
+
+    <script>
+        // 动态更新时间
+        function updateTime() {
+            const now = new Date();
+            document.querySelector('footer p:last-child').textContent = 
+                '最后更新: ' + now.toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+        }
+        setInterval(updateTime, 60000);
+    </script>
+</body>
+</html>
